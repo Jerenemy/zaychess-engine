@@ -71,15 +71,15 @@ class Arena:
         return challenger_win_percentage / num_games
 
 class Player(ABC):
-    def __init__(self, model: Optional[AlphaZeroNet], device: torch.device, game_mode: str = 'chess') -> None:
+    def __init__(self, model: Optional[AlphaZeroNet], device: torch.device, game_mode: str = 'chess', logger: Optional[logging.Logger] = None) -> None:
         self.model = model
         self.device = device
         self.game_lib = cw if game_mode == 'chess' else ttt
         self.adapter = ChessAdapter() if game_mode == 'chess' else TicTacToeAdapter()
+        self.logger = logger or logging.getLogger(__name__)
     
     @abstractmethod
     def get_move(self, board: Any) -> Any:
-        pass
         pass
 
 class RandomPlayer(Player):
@@ -94,15 +94,18 @@ class MCTSPlayer(Player):
     def get_move(self, board: Any) -> str:
         # 1. Create a Node from the current board
         # "0000" is a dummy move for the root
-        node = Node(board, "0000")
+        node = Node(board, "0000") # TODO: improve clarity of how to create a default node, "0000" is a terrible api
         
         # 2. Run MCTS
         mcts = MCTS(node, self.model, self.adapter)
         mcts.run(self.mcts_steps)
         
+        
         # 3. Pick the move with the most visits
-        policy_dict = node.get_policy_dict()
+        policy_dict = node.get_policy_dict() # TODO: get_policy_dict is not a good description, shouldn't say dict
         best_move = max(policy_dict, key=policy_dict.get)
+        
+        # log the moves and their probs when in debug
         return best_move
     
 def main() -> None:
